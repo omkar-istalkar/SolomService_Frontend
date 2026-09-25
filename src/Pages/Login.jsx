@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import Header from "../Components/Header";
 import { Link, useNavigate } from "react-router-dom";
+import api from "../api";
 import {
     closeNotification,
     showNotification
@@ -64,17 +65,41 @@ export default function Login() {
         setLoading(true);
 
         try {
-            await new Promise((resolve) => setTimeout(resolve, 800));
+            const payload = {
+                email: formData.email.trim(),
+                password: formData.password.trim()
+            };
+
+            const response = await api.post("/api/users/login-user", payload);
+            const responseData = response.data ?? {};
+            const token =
+                responseData.token ||
+                responseData.accessToken ||
+                responseData.jwt ||
+                responseData.data?.token ||
+                responseData.data?.accessToken ||
+                responseData.data?.jwt;
+
+            if (token) {
+                localStorage.setItem("token", token);
+            }
 
             localStorage.setItem("LoggedIn", "true");
-            showNotification("success", "Login successful. Redirecting...");
+            showNotification(
+                "success",
+                responseData.message || "Login successful. Redirecting..."
+            );
 
             setTimeout(() => {
                 navigate("/");
             }, 700);
         } catch (error) {
             console.error("Login error:", error);
-            showNotification("error", "Login failed. Please try again.");
+            const errorMessage =
+                error?.response?.data?.message ||
+                error?.response?.data?.error ||
+                "Login failed. Please try again.";
+            showNotification("error", errorMessage);
         } finally {
             setLoading(false);
         }
