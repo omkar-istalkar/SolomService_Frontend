@@ -5,6 +5,7 @@ import {
     closeNotification,
     showNotification
 } from "../services/notificationService";
+import api  from "../api";
 
 export default function Register() {
     const [registrationType, setRegistrationType] = useState("individual");
@@ -47,33 +48,6 @@ export default function Register() {
         }
 
         closeNotification();
-    };
-
-    const fakeRegisterApi = async (payload) => {
-        console.log("=================================");
-        console.log("FAKE REGISTER API CALLED");
-        console.log("=================================");
-        console.log("Payload sent to backend:");
-        console.log(payload);
-
-        return new Promise((resolve) => {
-            setTimeout(() => {
-                resolve({
-                    success: true,
-                    message:
-                        registrationType === "individual"
-                            ? "Personal account created successfully."
-                            : "Organization account created successfully.",
-                    data: {
-                        userId: 101,
-                        organizationId:
-                            registrationType === "organization"
-                                ? 501
-                                : null
-                    }
-                });
-            }, 1500);
-        });
     };
 
     const validateForm = () => {
@@ -146,30 +120,36 @@ export default function Register() {
 
         try {
             const payload = {
-                registrationType,
-                user: {
-                    fullName: formData.fullName.trim(),
-                    mobileNumber: formData.mobileNumber.trim(),
-                    address: formData.address.trim(),
-                    email: formData.email.trim(),
-                    password: formData.password
-                }
+                email: formData.email.trim(),
+                fullName: formData.fullName.trim(),
+                address: formData.address.trim(),
+                mobileNumber: formData.mobileNumber.trim(),
+                regType:
+                    registrationType === "organization"
+                        ? "ORGANIZATION"
+                        : "INDIVIDUAL",
+                password: formData.password,
+                orgName:
+                    registrationType === "organization"
+                        ? formData.organizationName.trim()
+                        : "",
+                orgAddress:
+                    registrationType === "organization"
+                        ? formData.organizationAddress.trim()
+                        : "",
+                orgPhoneNumber:
+                    registrationType === "organization"
+                        ? formData.organizationPhoneNumber.trim()
+                        : ""
             };
 
-            if (registrationType === "organization") {
-                payload.organization = {
-                    name: formData.organizationName.trim(),
-                    address: formData.organizationAddress.trim(),
-                    phoneNumber: formData.organizationPhoneNumber.trim()
-                };
-            }
+            const response = await api.post("/api/users/register-user", payload);
+            const responseData = response.data ?? {};
 
-            const response = await fakeRegisterApi(payload);
-
-            if (response.success) {
+            if (response.status === 200 || response.status === 201) {
                 showNotification(
                     "success",
-                    response.message || "Account created successfully."
+                    responseData.message || "Account created successfully."
                 );
 
                 setFormData((previousData) => ({
@@ -178,7 +158,7 @@ export default function Register() {
                     confirmPassword: ""
                 }));
 
-                console.log("Registration successful:", response);
+                console.log("Registration successful:", responseData);
             }
         } catch (err) {
             console.error("Registration error:", err);
