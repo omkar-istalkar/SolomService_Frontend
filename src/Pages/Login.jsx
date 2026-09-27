@@ -71,27 +71,35 @@ export default function Login() {
             };
 
             const response = await api.post("/api/users/login-user", payload);
-            const responseData = response.data ?? {};
-            const token =
-                responseData.token ||
-                responseData.accessToken ||
-                responseData.jwt ||
-                responseData.data?.token ||
-                responseData.data?.accessToken ||
-                responseData.data?.jwt;
+            const responseData = response.data;
 
-            if (token) {
-                localStorage.setItem("token", token);
-            }
+            console.log("Login response: ", responseData);
 
-            localStorage.setItem("LoggedIn", "true");
+            const userData = {
+                userId: responseData.userId,
+                fullName: responseData.fullName,
+                email: responseData.email,
+                roleName: responseData.roleName,
+                token: responseData.token
+            };
+
+            localStorage.setItem("user", JSON.stringify(userData));
+
             showNotification(
                 "success",
                 responseData.message || "Login successful. Redirecting..."
             );
 
             setTimeout(() => {
-                navigate("/");
+                if(responseData.roleName === "USER"){
+                    navigate("/user-dashboard");
+                } else if (responseData.roleName === "ADMIN"){
+                    navigate("/admin-dashboard");
+                } else if (responseData.roleName === "ORGANIZATION"){
+                    navigate("/organization-dashboard");
+                } else {
+                    navigate("/");
+                }
             }, 700);
         } catch (error) {
             console.error("Login error:", error);
