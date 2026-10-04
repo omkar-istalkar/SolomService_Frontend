@@ -1,3 +1,7 @@
+import axios from "axios";
+import { useEffect, useState } from "react";
+import api from "../../../api";
+
 function Metric({ icon, label, value, change }) {
   return (
     <div className="ud-kpi-card">
@@ -42,16 +46,35 @@ export default function DashboardHome({
   onNavigate,
   onAddProject,
   onSelectProject,
+  user
 }) {
-  const totalUsers = projects.reduce((total, project) => total + project.users, 0);
-  const activeProjects = projects.filter((project) => project.status === "Active").length;
+  const [dashboardKpiData, setDashboardKpiData] = useState([0,0,0,0]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fetchDashboardKpi = async() => {
+      try{
+        setLoading(true);
+        const user = JSON.parse(localStorage.getItem("user"));
+
+        const response = await api.get("/api/ud/statics", {params:{"userId":user?.userId}});
+        console.log(response.data);
+        setDashboardKpiData(response.data);
+      } catch( error){
+        setError(error);
+        setLoading(false);
+        console.log(error);
+      }
+    }; fetchDashboardKpi();
+  }, [])
 
   return (
     <div className="ud-content">
       <section className="ud-welcome">
         <div>
           <span className="ud-eyebrow">DEVELOPER CONSOLE</span>
-          <h2>Welcome back, Omkar</h2>
+          <h2>Welcome back, {user.fullName}</h2>
           <p>Manage your applications, authentication APIs and users from one place.</p>
         </div>
         <button className="ud-primary-button" type="button" onClick={onAddProject}>
@@ -60,10 +83,10 @@ export default function DashboardHome({
       </section>
 
       <section className="ud-kpi-grid" aria-label="Account metrics">
-        <Metric icon="▦" label="Total Projects" value={projects.length.toLocaleString()} change="Across your workspace" />
-        <Metric icon="♙" label="Total Users" value={totalUsers.toLocaleString()} change="Across your projects" />
-        <Metric icon="</>" label="API Requests" value="8,542" change="+18.7% this month" />
-        <Metric icon="●" label="Active APIs" value={activeProjects.toLocaleString()} change="All systems operational" />
+        <Metric icon="▦" label="Total Projects" value={dashboardKpiData[0]} change="Across your workspace" />
+        <Metric icon="♙" label="Total Users" value={dashboardKpiData[1]} change="Across your projects" />
+        <Metric icon="</>" label="API Requests" value={dashboardKpiData[2]} change="+18.7% this month" />
+        <Metric icon="●" label="Total API keys" value={dashboardKpiData[3]} change="All systems operational" />
       </section>
 
       <section className="ud-section-header">

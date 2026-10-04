@@ -10,6 +10,7 @@ const PUBLIC_ENDPOINTS = [
     "/",
     "/api/users/login-user",
     "/api/users/register-user"
+    
 ];
 
 const getStoredUser = () => {

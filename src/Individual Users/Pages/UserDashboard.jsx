@@ -70,11 +70,13 @@ export default function UserDashboard() {
     setActiveSection(section);
   }
 
+  const user = JSON.parse(localStorage.getItem("user"));
+
   return (
     <div className="ud-layout">
       <Sidebar activeSection={activeSection} onNavigate={setActiveSection} />
       <main className="ud-main">
-        <Topbar title={pageTitles[activeSection] ?? "Dashboard"} />
+        <Topbar title={pageTitles[activeSection] ?? "Dashboard"} userName={user.fullName}/>
 
         {activeSection === "dashboard" && (
           <DashboardHome
@@ -82,6 +84,7 @@ export default function UserDashboard() {
             onNavigate={setActiveSection}
             onAddProject={() => setShowAddProject(true)}
             onSelectProject={(project) => handleOpenProject(project, "api")}
+            user={user}
           />
         )}
 
