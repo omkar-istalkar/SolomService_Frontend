@@ -476,7 +476,7 @@ export default function Register() {
                             color: "#cbd5e1"
                         }}
                     >
-                        Already have an account? {" "}
+                        Already have an account?  
                         <Link
                             to="/login"
                             style={{

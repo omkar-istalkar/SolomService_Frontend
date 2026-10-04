@@ -235,7 +235,7 @@ export default function Login() {
                             color: "#cbd5e1"
                         }}
                     >
-                        Don't have an account?{" "}
+                        Don't have an account? 
                         <Link
                             to="/register"
                             style={{
