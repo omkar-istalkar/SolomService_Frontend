@@ -8,7 +8,7 @@ import ApiIntegration from "../Components/integrations/ApiIntegration";
 import AuthPages from "../Components/integrations/AuthPages";
 import UsersPage from "../Components/users/UsersPage";
 import ExportDataPage from "../Components/exports/ExportDataPage";
-import { initialProjects, initialUsers } from "../data/userDashboardData";
+import { initialUsers } from "../data/userDashboardData";
 import "./UserDashboard.css";
 
 const pageTitles = {
@@ -22,8 +22,8 @@ const pageTitles = {
 
 export default function UserDashboard() {
   const [activeSection, setActiveSection] = useState("dashboard");
-  const [projects, setProjects] = useState(initialProjects);
-  const [selectedProject, setSelectedProject] = useState(initialProjects[0]);
+  const [projects, setProjects] = useState([]);
+  const [selectedProject, setSelectedProject] = useState(null);
   const [showAddProject, setShowAddProject] = useState(false);
   const [showApiKey, setShowApiKey] = useState(false);
   const [search, setSearch] = useState("");
@@ -93,6 +93,7 @@ export default function UserDashboard() {
             projects={projects}
             onAddProject={() => setShowAddProject(true)}
             onSelectProject={handleOpenProject}
+            onProjectsLoaded={setProjects}
           />
         )}
 
