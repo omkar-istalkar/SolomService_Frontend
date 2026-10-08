@@ -16,9 +16,9 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path='/user-dashboard' element={<UserDashboard/>}/>
-        <Route path='/admin-dashboard' element={<AdminDashboard/>}/>
-        <Route path='/organization-dashboard' element={<OrganizationDashboard/>}/>
+        <Route path="/user-dashboard/*" element={<UserDashboard />} />
+        <Route path="/admin-dashboard" element={<AdminDashboard />} />
+        <Route path="/organization-dashboard" element={<OrganizationDashboard />} />
       </Routes>
     </>
   )

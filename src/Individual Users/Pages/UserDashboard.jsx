@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Routes, Route, useLocation, useNavigate, Navigate } from "react-router-dom";
 import Sidebar from "../Components/layout/Sidebar";
 import Topbar from "../Components/layout/Topbar";
 import DashboardHome from "../Components/dashboard/DashboardHome";
@@ -9,19 +10,24 @@ import AuthPages from "../Components/integrations/AuthPages";
 import UsersPage from "../Components/users/UsersPage";
 import ExportDataPage from "../Components/exports/ExportDataPage";
 import { initialUsers } from "../data/userDashboardData";
+import api from "../../api";
 import "./UserDashboard.css";
 
 const pageTitles = {
-  dashboard: "Dashboard",
-  projects: "My Projects",
-  api: "API & Integration",
-  "auth-page": "Authentication Pages",
-  users: "Users",
-  export: "Export Data",
+  "/user-dashboard": "Dashboard",
+  "/user-dashboard/": "Dashboard",
+  "/user-dashboard/dashboard": "Dashboard",
+  "/user-dashboard/projects": "My Projects",
+  "/user-dashboard/api": "API & Integration",
+  "/user-dashboard/auth-page": "Authentication Pages",
+  "/user-dashboard/users": "Users",
+  "/user-dashboard/export": "Export Data",
 };
 
 export default function UserDashboard() {
-  const [activeSection, setActiveSection] = useState("dashboard");
+  const location = useLocation();
+  const navigate = useNavigate();
+
   const [projects, setProjects] = useState([]);
   const [selectedProject, setSelectedProject] = useState(null);
   const [showAddProject, setShowAddProject] = useState(false);
@@ -40,97 +46,164 @@ export default function UserDashboard() {
     return matchesSearch && matchesProject && matchesStatus;
   });
 
-  function handleCreateProject({ name, description }) {
-    const project = {
-      id: Date.now(),
-      name,
-      description,
-      users: 0,
-      status: "Active",
-      created: new Intl.DateTimeFormat("en", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      }).format(new Date()),
-    };
+  async function handleCreateProject(newProjData) {
+    let backendProjects = [];
 
-    setProjects((currentProjects) => [project, ...currentProjects]);
+    try {
+      const response = await api.get("/api/projects/getProjects");
+      if (Array.isArray(response.data)) {
+        backendProjects = response.data;
+      }
+    } catch (error) {
+      console.error("Unable to refresh projects after creation:", error);
+    }
+
+    const projectByName = backendProjects.find(
+      (project) =>
+        project.projectName?.trim().toLowerCase() ===
+        newProjData?.projectName?.trim().toLowerCase()
+    );
+    const project =
+      projectByName || {
+        id: newProjData?.id || Date.now(),
+        projectName: newProjData?.projectName || newProjData?.name,
+        projectDescription:
+          newProjData?.projectDescription || newProjData?.description || "",
+        users: 0,
+        status: "Active",
+        createdAt: new Intl.DateTimeFormat("en", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        }).format(new Date()),
+      };
+
+    setProjects(
+      backendProjects.length > 0
+        ? backendProjects
+        : [project]
+    );
     setSelectedProject(project);
-    setActiveSection("projects");
     setShowAddProject(false);
+    navigate("/user-dashboard/projects");
   }
 
   function handleSelectProject(projectId) {
-    const project = projects.find((item) => item.id === Number(projectId));
-    if (project) setSelectedProject(project);
+    const proj = projects.find((item) => item.id === Number(projectId));
+    if (proj) setSelectedProject(proj);
   }
 
-  function handleOpenProject(project, section) {
+  function handleOpenProject(project, targetRoute) {
     setSelectedProject(project);
-    setActiveSection(section);
+    if (targetRoute) {
+      navigate(`/user-dashboard/${targetRoute}`);
+    }
   }
 
-  const user = JSON.parse(localStorage.getItem("user"));
+  // Safely parse user from localStorage
+  const storedUserRaw = localStorage.getItem("user");
+  let user = { fullName: "User", email: "user@example.com" };
+  if (storedUserRaw) {
+    try {
+      user = JSON.parse(storedUserRaw);
+    } catch (e) {
+      console.error("Error reading stored user", e);
+    }
+  }
+
+  const currentTitle = pageTitles[location.pathname] || "Developer Console";
+  const defaultProj = selectedProject || projects[0] || { id: 1, name: "Default Project", projectName: "Default Project" };
 
   return (
     <div className="ud-layout">
-      <Sidebar activeSection={activeSection} onNavigate={setActiveSection} />
+      <Sidebar user={user} />
+      
       <main className="ud-main">
-        <Topbar title={pageTitles[activeSection] ?? "Dashboard"} userName={user.fullName}/>
+        <Topbar title={currentTitle} userName={user.fullName} />
 
-        {activeSection === "dashboard" && (
-          <DashboardHome
-            projects={projects}
-            onNavigate={setActiveSection}
-            onAddProject={() => setShowAddProject(true)}
-            onSelectProject={(project) => handleOpenProject(project, "api")}
-            user={user}
-          />
-        )}
-
-        {activeSection === "projects" && (
-          <ProjectsPage
-            projects={projects}
-            onAddProject={() => setShowAddProject(true)}
-            onSelectProject={handleOpenProject}
-            onProjectsLoaded={setProjects}
-          />
-        )}
-
-        {activeSection === "api" && (
-          <ApiIntegration
-            projects={projects}
-            selectedProject={selectedProject}
-            onSelectProject={handleSelectProject}
-            showApiKey={showApiKey}
-            onToggleApiKey={() => setShowApiKey((visible) => !visible)}
-          />
-        )}
-
-        {activeSection === "auth-page" && (
-          <AuthPages
-            projects={projects}
-            selectedProject={selectedProject}
-            onSelectProject={handleSelectProject}
-          />
-        )}
-
-        {activeSection === "users" && (
-          <UsersPage
-            users={filteredUsers}
-            projects={projects}
-            search={search}
-            onSearchChange={setSearch}
-            projectFilter={projectFilter}
-            onProjectFilterChange={setProjectFilter}
-            statusFilter={statusFilter}
-            onStatusFilterChange={setStatusFilter}
-          />
-        )}
-
-        {activeSection === "export" && (
-          <ExportDataPage projects={projects} users={initialUsers} />
-        )}
+        <div className="ud-body-wrapper">
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <DashboardHome
+                  projects={projects}
+                  onAddProject={() => setShowAddProject(true)}
+                  onSelectProject={(proj) => handleOpenProject(proj, "api")}
+                  user={user}
+                />
+              }
+            />
+            <Route
+              path="/dashboard"
+              element={
+                <DashboardHome
+                  projects={projects}
+                  onAddProject={() => setShowAddProject(true)}
+                  onSelectProject={(proj) => handleOpenProject(proj, "api")}
+                  user={user}
+                />
+              }
+            />
+            <Route
+              path="/projects"
+              element={
+                <ProjectsPage
+                  projects={projects}
+                  onAddProject={() => setShowAddProject(true)}
+                  onSelectProject={handleOpenProject}
+                  onProjectsLoaded={setProjects}
+                />
+              }
+            />
+            <Route
+              path="/api"
+              element={
+                <ApiIntegration
+                  projects={projects.length > 0 ? projects.map(p => ({ id: p.id, name: p.projectName || p.name })) : [{ id: 1, name: "Sample Project" }]}
+                  selectedProject={{ id: defaultProj.id, name: defaultProj.projectName || defaultProj.name || "Sample Project" }}
+                  onSelectProject={handleSelectProject}
+                  showApiKey={showApiKey}
+                  onToggleApiKey={() => setShowApiKey((visible) => !visible)}
+                />
+              }
+            />
+            <Route
+              path="/auth-page"
+              element={
+                <AuthPages
+                  projects={projects.length > 0 ? projects.map(p => ({ id: p.id, name: p.projectName || p.name })) : [{ id: 1, name: "Sample Project" }]}
+                  selectedProject={{ id: defaultProj.id, name: defaultProj.projectName || defaultProj.name || "Sample Project" }}
+                  onSelectProject={handleSelectProject}
+                />
+              }
+            />
+            <Route
+              path="/users"
+              element={
+                <UsersPage
+                  users={filteredUsers}
+                  projects={projects.map(p => ({ id: p.id, name: p.projectName || p.name }))}
+                  search={search}
+                  onSearchChange={setSearch}
+                  projectFilter={projectFilter}
+                  onProjectFilterChange={setProjectFilter}
+                  statusFilter={statusFilter}
+                  onStatusFilterChange={setStatusFilter}
+                />
+              }
+            />
+            <Route
+              path="/export"
+              element={
+                <ExportDataPage
+                  projects={projects.length > 0 ? projects.map(p => ({ id: p.id, name: p.projectName || p.name })) : [{ id: 1, name: "Sample Project" }]}
+                  users={initialUsers}
+                />
+              }
+            />
+          </Routes>
+        </div>
       </main>
 
       {showAddProject && (

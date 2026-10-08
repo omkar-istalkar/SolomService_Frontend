@@ -1,65 +1,109 @@
+import React from "react";
+import { NavLink, Link, useNavigate } from "react-router-dom";
+import {
+  LayoutDashboard,
+  FolderKanban,
+  KeyRound,
+  ShieldCheck,
+  Users,
+  Download,
+  LogOut,
+  ChevronRight
+} from "lucide-react";
+
 const navigationGroups = [
   {
     title: "Overview",
-    items: [{ id: "dashboard", label: "Dashboard", icon: "▦" }],
+    items: [
+      { id: "dashboard", label: "Dashboard", path: "/user-dashboard/dashboard", icon: <LayoutDashboard size={18} /> }
+    ],
   },
   {
     title: "Applications",
     items: [
-      { id: "projects", label: "My Projects", icon: "◫" },
-      { id: "api", label: "API & Integration", icon: "</>" },
-      { id: "auth-page", label: "Auth Pages", icon: "◈" },
+      { id: "projects", label: "My Projects", path: "/user-dashboard/projects", icon: <FolderKanban size={18} /> },
+      { id: "api", label: "API & Integration", path: "/user-dashboard/api", icon: <KeyRound size={18} /> },
+      { id: "auth-page", label: "Auth Pages", path: "/user-dashboard/auth-page", icon: <ShieldCheck size={18} /> },
     ],
   },
   {
     title: "User Management",
     items: [
-      { id: "users", label: "Users", icon: "♙" },
-      { id: "export", label: "Export Data", icon: "⇩" },
+      { id: "users", label: "Users", path: "/user-dashboard/users", icon: <Users size={18} /> },
+      { id: "export", label: "Export Data", path: "/user-dashboard/export", icon: <Download size={18} /> },
     ],
   },
 ];
 
-export default function Sidebar({ activeSection, onNavigate }) {
+export default function Sidebar({ user }) {
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    localStorage.removeItem("user");
+    localStorage.removeItem("LoggedIn");
+    navigate("/login");
+  };
+
   return (
     <aside className="ud-sidebar">
-      <div className="ud-brand">
-        <div className="ud-brand-logo">S</div>
-        <div>
-          <h2>Solom Services</h2>
-          <span>Developer Console</span>
+      {/* Brand Header with Logo image */}
+      <Link to="/" className="ud-brand-link">
+        <div className="ud-brand">
+          <img
+            src="/logo.png"
+            alt="Solom Services"
+            className="app-brand-logo-img"
+            style={{ height: "36px" }}
+          />
+          <div className="ud-brand-info">
+            <h2>Solom Services</h2>
+            <span className="console-badge">DEVELOPER CONSOLE</span>
+          </div>
         </div>
-      </div>
+      </Link>
 
-      {/* <div className="ud-user-mini">
-        <div className="ud-avatar">O</div>
-        <div>
-          <strong>Omkar</strong>
-          <span>Developer</span>
-        </div>
-      </div> */}
-
+      {/* Navigation Groups with NavLink */}
       <nav className="ud-navigation" aria-label="Dashboard navigation">
         {navigationGroups.map((group) => (
           <div className="ud-nav-group" key={group.title}>
             <div className="ud-nav-title">{group.title}</div>
             {group.items.map((item) => (
-              <button
+              <NavLink
                 key={item.id}
-                type="button"
-                className={`ud-nav-item ${activeSection === item.id ? "active" : ""}`}
-                onClick={() => onNavigate(item.id)}
-                aria-current={activeSection === item.id ? "page" : undefined}
+                to={item.path}
+                className={({ isActive }) => `ud-nav-item ${isActive ? "active" : ""}`}
               >
                 <span className="ud-nav-icon" aria-hidden="true">
                   {item.icon}
                 </span>
-                <span>{item.label}</span>
-              </button>
+                <span className="ud-nav-label">{item.label}</span>
+                <ChevronRight className="nav-arrow" size={14} />
+              </NavLink>
             ))}
           </div>
         ))}
       </nav>
+
+      {/* Sidebar Footer User Info & Logout */}
+      <div className="ud-sidebar-footer">
+        <div className="ud-user-mini-card">
+          <div className="ud-avatar">
+            {user?.fullName ? user.fullName[0].toUpperCase() : "U"}
+          </div>
+          <div className="user-text">
+            <strong>{user?.fullName || "Developer"}</strong>
+            <span>{user?.email || "Individual Developer"}</span>
+          </div>
+          <button 
+            type="button" 
+            className="ud-logout-btn"
+            onClick={handleLogout}
+            title="Log Out"
+          >
+            <LogOut size={16} />
+          </button>
+        </div>
+      </div>
     </aside>
   );
 }

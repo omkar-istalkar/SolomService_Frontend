@@ -1,14 +1,30 @@
-﻿import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import Header from "../Components/Header";
 import {
     closeNotification,
     showNotification
 } from "../services/notificationService";
-import api  from "../api";
+import api from "../api";
+import {
+    User,
+    Building2,
+    Mail,
+    Lock,
+    Phone,
+    MapPin,
+    Eye,
+    EyeOff,
+    CheckCircle2
+} from "lucide-react";
+import Button from "../Components/common/Button";
+import AnimatedBackground from "../Components/common/AnimatedBackground";
 
 export default function Register() {
+    const navigate = useNavigate();
     const [registrationType, setRegistrationType] = useState("individual");
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
     const [formData, setFormData] = useState({
         fullName: "",
@@ -149,7 +165,7 @@ export default function Register() {
             if (response.status === 200 || response.status === 201) {
                 showNotification(
                     "success",
-                    responseData.message || "Account created successfully."
+                    responseData.message || "Account created successfully. Please login."
                 );
 
                 setFormData((previousData) => ({
@@ -158,13 +174,15 @@ export default function Register() {
                     confirmPassword: ""
                 }));
 
-                console.log("Registration successful:", responseData);
+                setTimeout(() => {
+                    navigate("/login");
+                }, 1200);
             }
         } catch (err) {
             console.error("Registration error:", err);
             showNotification(
                 "error",
-                "Something went wrong while creating your account."
+                err?.response?.data?.message || "Something went wrong while creating your account."
             );
         } finally {
             setLoading(false);
@@ -172,337 +190,250 @@ export default function Register() {
     };
 
     return (
-        <div
-            style={{
-                minHeight: "100vh",
-                background: "linear-gradient(135deg, #1e40af, #020617)",
-                color: "white"
-            }}
-        >
+        <div className="auth-page-container">
+            <AnimatedBackground variant="waves" />
             <Header />
 
-            <div
-                style={{
-                    display: "flex",
-                    justifyContent: "center",
-                    alignItems: "center",
-                    paddingTop: "28px",
-                    paddingBottom: "50px"
-                }}
-            >
-                <div
-                    style={{
-                        width: "450px",
-                        padding: "40px",
-                        borderRadius: "20px",
-                        background: "rgba(255,255,255,0.08)",
-                        backdropFilter: "blur(10px)",
-                        border: "1px solid rgba(255,255,255,0.15)",
-                        boxShadow: "0 10px 30px rgba(0,0,0,0.3)"
-                    }}
-                >
-                    <h1
-                        style={{
-                            textAlign: "center",
-                            marginBottom: "10px"
-                        }}
-                    >
-                        Create Account
-                    </h1>
+            <div className="auth-content-wrapper wide">
+                <div className="auth-card-glass animate-scale-in">
+                    <div className="auth-card-glow" aria-hidden="true" />
 
-                    <p
-                        style={{
-                            textAlign: "center",
-                            color: "#cbd5e1",
-                            marginBottom: "24px"
-                        }}
-                    >
-                        Join Solom Services today
-                    </p>
+                    <div className="auth-header">
+                        <div className="auth-brand-logo-wrapper">
+                            <img
+                                src="/logo.png"
+                                alt="Solom Services"
+                                className="app-brand-logo-img"
+                                style={{ height: "42px", maxWidth: "160px", objectFit: "contain" }}
+                            />
+                        </div>
+                        <h2>Create Your Account</h2>
+                        <p>Join Solom Services for centralized authentication &amp; developer tools</p>
+                    </div>
 
-                    <div
-                        style={{
-                            marginBottom: "25px",
-                            padding: "5px",
-                            display: "flex",
-                            borderRadius: "14px",
-                            background: "rgba(15,23,42,0.8)",
-                            border: "1px solid rgba(148,163,184,0.2)",
-                            boxShadow: "inset 0 1px 2px rgba(0,0,0,0.25)"
-                        }}
-                    >
+                    {/* Registration Type Selector Tabs */}
+                    <div className="type-toggle-pill-container">
                         <button
                             type="button"
                             onClick={() => handleRegistrationTypeChange("individual")}
-                            style={{
-                                flex: 1,
-                                padding: "13px 10px",
-                                border: "none",
-                                borderRadius: "10px",
-                                cursor: "pointer",
-                                color:
-                                    registrationType === "individual"
-                                        ? "white"
-                                        : "#94a3b8",
-                                background:
-                                    registrationType === "individual"
-                                        ? "linear-gradient(90deg, #4f46e5, #7c3aed)"
-                                        : "transparent",
-                                fontSize: "14px",
-                                fontWeight: "600",
-                                transition: "all 0.25s ease",
-                                boxShadow:
-                                    registrationType === "individual"
-                                        ? "0 4px 12px rgba(79,70,229,0.35)"
-                                        : "none"
-                            }}
+                            className={`type-pill-btn ${registrationType === "individual" ? "active" : ""}`}
                         >
-                            👤 &nbsp; Individual
+                            <User size={18} />
+                            <span>Individual Developer</span>
                         </button>
 
                         <button
                             type="button"
                             onClick={() => handleRegistrationTypeChange("organization")}
-                            style={{
-                                flex: 1,
-                                padding: "13px 10px",
-                                border: "none",
-                                borderRadius: "10px",
-                                cursor: "pointer",
-                                color:
-                                    registrationType === "organization"
-                                        ? "white"
-                                        : "#94a3b8",
-                                background:
-                                    registrationType === "organization"
-                                        ? "linear-gradient(90deg, #4f46e5, #7c3aed)"
-                                        : "transparent",
-                                fontSize: "14px",
-                                fontWeight: "600",
-                                transition: "all 0.25s ease",
-                                boxShadow:
-                                    registrationType === "organization"
-                                        ? "0 4px 12px rgba(79,70,229,0.35)"
-                                        : "none"
-                            }}
+                            className={`type-pill-btn ${registrationType === "organization" ? "active" : ""}`}
                         >
-                            🏢 &nbsp; Organization
+                            <Building2 size={18} />
+                            <span>Organization</span>
                         </button>
                     </div>
 
-                    <div
-                        style={{
-                            textAlign: "center",
-                            marginBottom: "22px",
-                            padding: "10px 14px",
-                            borderRadius: "10px",
-                            background: "rgba(255,255,255,0.05)",
-                            border: "1px solid rgba(255,255,255,0.08)",
-                            color: "#cbd5e1",
-                            fontSize: "13px"
-                        }}
-                    >
-                        {registrationType === "individual"
-                            ? "Create a personal account for your projects"
-                            : "Create an organization and manage your team"}
-                    </div>
-
-                    <form
-                        onSubmit={handleSubmit}
-                        style={{
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: "16px"
-                        }}
-                    >
-                        <div
-                            style={{
-                                fontSize: "12px",
-                                fontWeight: "700",
-                                color: "#93c5fd",
-                                letterSpacing: "1px",
-                                marginTop: "5px"
-                            }}
-                        >
-                            YOUR DETAILS
+                    <form onSubmit={handleSubmit} className="auth-form">
+                        <div className="section-divider-title">
+                            <span>PERSONAL INFORMATION</span>
                         </div>
 
-                        <input
-                            type="text"
-                            name="fullName"
-                            placeholder="Full Name"
-                            value={formData.fullName}
-                            onChange={handleChange}
-                            required
-                            style={inputStyle}
-                        />
+                        <div className="form-grid-two-col">
+                            <div className="input-group-modern">
+                                <label htmlFor="reg-fullname">Full Name</label>
+                                <div className="input-wrapper">
+                                    <User className="input-icon" size={18} />
+                                    <input
+                                        id="reg-fullname"
+                                        type="text"
+                                        name="fullName"
+                                        placeholder="John Doe"
+                                        value={formData.fullName}
+                                        onChange={handleChange}
+                                        required
+                                    />
+                                </div>
+                            </div>
 
-                        <input
-                            type="tel"
-                            name="mobileNumber"
-                            placeholder="Mobile Number"
-                            value={formData.mobileNumber}
-                            onChange={handleChange}
-                            maxLength="10"
-                            required
-                            style={inputStyle}
-                        />
+                            <div className="input-group-modern">
+                                <label htmlFor="reg-mobile">Mobile Number</label>
+                                <div className="input-wrapper">
+                                    <Phone className="input-icon" size={18} />
+                                    <input
+                                        id="reg-mobile"
+                                        type="tel"
+                                        name="mobileNumber"
+                                        placeholder="10-digit number"
+                                        value={formData.mobileNumber}
+                                        onChange={handleChange}
+                                        maxLength="10"
+                                        required
+                                    />
+                                </div>
+                            </div>
+                        </div>
 
-                        <textarea
-                            name="address"
-                            placeholder="Address"
-                            value={formData.address}
-                            onChange={handleChange}
-                            required
-                            rows="3"
-                            style={{
-                                ...inputStyle,
-                                resize: "vertical",
-                                fontFamily: "inherit"
-                            }}
-                        />
+                        <div className="input-group-modern">
+                            <label htmlFor="reg-address">Address</label>
+                            <div className="input-wrapper textarea-wrapper">
+                                <MapPin className="input-icon textarea-icon" size={18} />
+                                <textarea
+                                    id="reg-address"
+                                    name="address"
+                                    placeholder="Enter your address..."
+                                    value={formData.address}
+                                    onChange={handleChange}
+                                    required
+                                    rows="2"
+                                />
+                            </div>
+                        </div>
 
-                        <input
-                            type="email"
-                            name="email"
-                            placeholder="Email Address"
-                            value={formData.email}
-                            onChange={handleChange}
-                            required
-                            style={inputStyle}
-                        />
+                        <div className="input-group-modern">
+                            <label htmlFor="reg-email">Email Address</label>
+                            <div className="input-wrapper">
+                                <Mail className="input-icon" size={18} />
+                                <input
+                                    id="reg-email"
+                                    type="email"
+                                    name="email"
+                                    placeholder="name@company.com"
+                                    value={formData.email}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
+                        </div>
 
-                        <input
-                            type="password"
-                            name="password"
-                            placeholder="Password"
-                            value={formData.password}
-                            onChange={handleChange}
-                            required
-                            style={inputStyle}
-                        />
+                        <div className="form-grid-two-col">
+                            <div className="input-group-modern">
+                                <label htmlFor="reg-password">Password</label>
+                                <div className="input-wrapper">
+                                    <Lock className="input-icon" size={18} />
+                                    <input
+                                        id="reg-password"
+                                        type={showPassword ? "text" : "password"}
+                                        name="password"
+                                        placeholder="Min 8 characters"
+                                        value={formData.password}
+                                        onChange={handleChange}
+                                        required
+                                    />
+                                    <button
+                                        type="button"
+                                        className="eye-toggle-btn"
+                                        onClick={() => setShowPassword(!showPassword)}
+                                        tabIndex="-1"
+                                    >
+                                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                    </button>
+                                </div>
+                            </div>
 
-                        <input
-                            type="password"
-                            name="confirmPassword"
-                            placeholder="Confirm Password"
-                            value={formData.confirmPassword}
-                            onChange={handleChange}
-                            required
-                            style={inputStyle}
-                        />
+                            <div className="input-group-modern">
+                                <label htmlFor="reg-confirm-password">Confirm Password</label>
+                                <div className="input-wrapper">
+                                    <Lock className="input-icon" size={18} />
+                                    <input
+                                        id="reg-confirm-password"
+                                        type={showConfirmPassword ? "text" : "password"}
+                                        name="confirmPassword"
+                                        placeholder="Re-enter password"
+                                        value={formData.confirmPassword}
+                                        onChange={handleChange}
+                                        required
+                                    />
+                                    <button
+                                        type="button"
+                                        className="eye-toggle-btn"
+                                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                        tabIndex="-1"
+                                    >
+                                        {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
 
+                        {/* Organization Specific Fields */}
                         {registrationType === "organization" && (
-                            <>
-                                <div
-                                    style={{
-                                        fontSize: "12px",
-                                        fontWeight: "700",
-                                        color: "#93c5fd",
-                                        letterSpacing: "1px",
-                                        marginTop: "12px"
-                                    }}
-                                >
-                                    ORGANIZATION DETAILS
+                            <div className="org-section-container animate-fade-in">
+                                <div className="section-divider-title">
+                                    <span>ORGANIZATION DETAILS</span>
                                 </div>
 
-                                <input
-                                    type="text"
-                                    name="organizationName"
-                                    placeholder="Organization Name"
-                                    value={formData.organizationName}
-                                    onChange={handleChange}
-                                    required
-                                    style={inputStyle}
-                                />
+                                <div className="input-group-modern">
+                                    <label htmlFor="reg-org-name">Organization Name</label>
+                                    <div className="input-wrapper">
+                                        <Building2 className="input-icon" size={18} />
+                                        <input
+                                            id="reg-org-name"
+                                            type="text"
+                                            name="organizationName"
+                                            placeholder="Acme Corp Inc."
+                                            value={formData.organizationName}
+                                            onChange={handleChange}
+                                            required
+                                        />
+                                    </div>
+                                </div>
 
-                                <textarea
-                                    name="organizationAddress"
-                                    placeholder="Organization Address"
-                                    value={formData.organizationAddress}
-                                    onChange={handleChange}
-                                    required
-                                    rows="3"
-                                    style={{
-                                        ...inputStyle,
-                                        resize: "vertical",
-                                        fontFamily: "inherit"
-                                    }}
-                                />
+                                <div className="input-group-modern">
+                                    <label htmlFor="reg-org-phone">Organization Phone</label>
+                                    <div className="input-wrapper">
+                                        <Phone className="input-icon" size={18} />
+                                        <input
+                                            id="reg-org-phone"
+                                            type="tel"
+                                            name="organizationPhoneNumber"
+                                            placeholder="Organization contact number"
+                                            value={formData.organizationPhoneNumber}
+                                            onChange={handleChange}
+                                            maxLength="10"
+                                            required
+                                        />
+                                    </div>
+                                </div>
 
-                                <input
-                                    type="tel"
-                                    name="organizationPhoneNumber"
-                                    placeholder="Organization Phone Number"
-                                    value={formData.organizationPhoneNumber}
-                                    onChange={handleChange}
-                                    maxLength="10"
-                                    required
-                                    style={inputStyle}
-                                />
-                            </>
+                                <div className="input-group-modern">
+                                    <label htmlFor="reg-org-address">Organization Address</label>
+                                    <div className="input-wrapper textarea-wrapper">
+                                        <MapPin className="input-icon textarea-icon" size={18} />
+                                        <textarea
+                                            id="reg-org-address"
+                                            name="organizationAddress"
+                                            placeholder="Corporate headquarters address..."
+                                            value={formData.organizationAddress}
+                                            onChange={handleChange}
+                                            required
+                                            rows="2"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
                         )}
 
-                        <button
+                        <Button
                             type="submit"
-                            disabled={loading}
-                            style={{
-                                padding: "14px",
-                                border: "none",
-                                borderRadius: "10px",
-                                background: loading
-                                    ? "#475569"
-                                    : "linear-gradient(90deg,#4f46e5,#7c3aed)",
-                                color: "white",
-                                fontSize: "16px",
-                                fontWeight: "bold",
-                                cursor: loading ? "not-allowed" : "pointer",
-                                marginTop: "8px",
-                                transition: "all 0.2s ease"
-                            }}
+                            variant="primary"
+                            size="lg"
+                            loading={loading}
+                            icon={<CheckCircle2 size={18} />}
+                            style={{ width: "100%", marginTop: "10px" }}
                         >
-                            {loading
-                                ? "Creating Account..."
-                                : registrationType === "individual"
-                                ? "Create Personal Account"
-                                : "Create Organization"}
-                        </button>
+                            {registrationType === "individual"
+                                ? "Register Developer Account"
+                                : "Register Organization"}
+                        </Button>
                     </form>
 
-                    <p
-                        style={{
-                            textAlign: "center",
-                            marginTop: "20px",
-                            color: "#cbd5e1"
-                        }}
-                    >
-                        Already have an account?  
-                        <Link
-                            to="/login"
-                            style={{
-                                color: "#60a5fa",
-                                cursor: "pointer",
-                                fontWeight: "bold",
-                                textDecoration: "none"
-                            }}
-                        >
-                            Login
+                    <div className="auth-footer-link">
+                        <span>Already have an account?</span>
+                        <Link to="/login" className="auth-accent-link">
+                            Sign In
                         </Link>
-                    </p>
+                    </div>
                 </div>
             </div>
         </div>
     );
 }
-
-const inputStyle = {
-    padding: "14px",
-    borderRadius: "10px",
-    border: "1px solid #475569",
-    background: "#0f172a",
-    color: "white",
-    outline: "none",
-    fontSize: "14px",
-    boxSizing: "border-box",
-    width: "100%"
-};

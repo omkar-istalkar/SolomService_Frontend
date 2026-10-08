@@ -6,6 +6,9 @@ import {
     closeNotification,
     showNotification
 } from "../services/notificationService";
+import { Mail, Lock, Eye, EyeOff, LogIn } from "lucide-react";
+import Button from "../Components/common/Button";
+import AnimatedBackground from "../Components/common/AnimatedBackground";
 
 export default function Login() {
     const navigate = useNavigate();
@@ -15,6 +18,7 @@ export default function Login() {
         password: ""
     });
 
+    const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
 
     const handleChange = (e) => {
@@ -84,6 +88,7 @@ export default function Login() {
             };
 
             localStorage.setItem("user", JSON.stringify(userData));
+            localStorage.setItem("LoggedIn", "true");
 
             showNotification(
                 "success",
@@ -91,11 +96,11 @@ export default function Login() {
             );
 
             setTimeout(() => {
-                if(responseData.roleName === "USER"){
+                if (responseData.roleName === "USER") {
                     navigate("/user-dashboard");
-                } else if (responseData.roleName === "ADMIN"){
+                } else if (responseData.roleName === "ADMIN") {
                     navigate("/admin-dashboard");
-                } else if (responseData.roleName === "ORGANIZATION"){
+                } else if (responseData.roleName === "ORGANIZATION") {
                     navigate("/organization-dashboard");
                 } else {
                     navigate("/");
@@ -106,7 +111,7 @@ export default function Login() {
             const errorMessage =
                 error?.response?.data?.message ||
                 error?.response?.data?.error ||
-                "Login failed. Please try again.";
+                "Login failed. Please check your credentials.";
             showNotification("error", errorMessage);
         } finally {
             setLoading(false);
@@ -114,140 +119,90 @@ export default function Login() {
     };
 
     return (
-        <div
-            style={{
-                minHeight: "100vh",
-                background: "linear-gradient(135deg, #1e40af, #020617)",
-                color: "white"
-            }}
-        >
+        <div className="auth-page-container">
+            <AnimatedBackground variant="waves" />
             <Header />
 
-            <div
-                style={{
-                    display: "flex",
-                    justifyContent: "center",
-                    alignItems: "center",
-                    paddingTop: "80px"
-                }}
-            >
-                <div
-                    style={{
-                        width: "400px",
-                        padding: "40px",
-                        borderRadius: "20px",
-                        background: "rgba(255,255,255,0.08)",
-                        backdropFilter: "blur(10px)",
-                        border: "1px solid rgba(255,255,255,0.15)",
-                        boxShadow: "0 10px 30px rgba(0,0,0,0.3)"
-                    }}
-                >
-                    <h1
-                        style={{
-                            textAlign: "center",
-                            marginBottom: "10px"
-                        }}
-                    >
-                        Welcome Back
-                    </h1>
+            <div className="auth-content-wrapper">
+                <div className="auth-card-glass animate-scale-in">
+                    <div className="auth-card-glow" aria-hidden="true" />
+                    
+                    <div className="auth-header">
+                        <div className="auth-brand-logo-wrapper">
+                            <img
+                                src="/logo.png"
+                                alt="Solom Services"
+                                className="app-brand-logo-img"
+                                style={{ height: "42px", maxWidth: "160px", objectFit: "contain" }}
+                            />
+                        </div>
+                        <h2>Welcome Back</h2>
+                        <p>Access your Solom Developer Console &amp; Apps</p>
+                    </div>
 
-                    <p
-                        style={{
-                            textAlign: "center",
-                            color: "#cbd5e1",
-                            marginBottom: "30px"
-                        }}
-                    >
-                        Login to your Solom Services account
-                    </p>
+                    <form onSubmit={handleSubmit} className="auth-form">
+                        <div className="input-group-modern">
+                            <label htmlFor="login-email">Email Address</label>
+                            <div className="input-wrapper">
+                                <Mail className="input-icon" size={18} />
+                                <input
+                                    id="login-email"
+                                    type="email"
+                                    name="email"
+                                    placeholder="name@company.com"
+                                    value={formData.email}
+                                    onChange={handleChange}
+                                    required
+                                    autoComplete="email"
+                                />
+                            </div>
+                        </div>
 
-                    <form
-                        onSubmit={handleSubmit}
-                        style={{
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: "20px"
-                        }}
-                    >
-                        <input
-                            type="email"
-                            name="email"
-                            placeholder="Enter Email"
-                            value={formData.email}
-                            onChange={handleChange}
-                            required
-                            style={{
-                                padding: "14px",
-                                borderRadius: "10px",
-                                border: "1px solid #475569",
-                                background: "#0f172a",
-                                color: "white",
-                                outline: "none",
-                                width: "100%",
-                                boxSizing: "border-box"
-                            }}
-                        />
+                        <div className="input-group-modern">
+                            <div className="label-row">
+                                <label htmlFor="login-password">Password</label>
+                            </div>
+                            <div className="input-wrapper">
+                                <Lock className="input-icon" size={18} />
+                                <input
+                                    id="login-password"
+                                    type={showPassword ? "text" : "password"}
+                                    name="password"
+                                    placeholder="••••••••••••"
+                                    value={formData.password}
+                                    onChange={handleChange}
+                                    required
+                                    autoComplete="current-password"
+                                />
+                                <button
+                                    type="button"
+                                    className="eye-toggle-btn"
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    tabIndex="-1"
+                                >
+                                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                </button>
+                            </div>
+                        </div>
 
-                        <input
-                            type="password"
-                            name="password"
-                            placeholder="Enter Password"
-                            value={formData.password}
-                            onChange={handleChange}
-                            required
-                            style={{
-                                padding: "14px",
-                                borderRadius: "10px",
-                                border: "1px solid #475569",
-                                background: "#0f172a",
-                                color: "white",
-                                outline: "none",
-                                width: "100%",
-                                boxSizing: "border-box"
-                            }}
-                        />
-
-                        <button
+                        <Button
                             type="submit"
-                            disabled={loading}
-                            style={{
-                                padding: "14px",
-                                border: "none",
-                                borderRadius: "10px",
-                                background: loading
-                                    ? "#475569"
-                                    : "linear-gradient(90deg,#4f46e5,#7c3aed)",
-                                color: "white",
-                                fontSize: "16px",
-                                fontWeight: "bold",
-                                cursor: loading ? "not-allowed" : "pointer",
-                                opacity: loading ? 0.8 : 1
-                            }}
+                            variant="primary"
+                            size="lg"
+                            loading={loading}
+                            icon={<LogIn size={18} />}
+                            style={{ width: "100%", marginTop: "10px" }}
                         >
-                            {loading ? "Logging in..." : "Login"}
-                        </button>
+                            Log In to Console
+                        </Button>
                     </form>
 
-                    <p
-                        style={{
-                            textAlign: "center",
-                            marginTop: "20px",
-                            color: "#cbd5e1"
-                        }}
-                    >
-                        Don't have an account? 
-                        <Link
-                            to="/register"
-                            style={{
-                                color: "#60a5fa",
-                                cursor: "pointer",
-                                fontWeight: "bold",
-                                textDecoration: "none"
-                            }}
-                        >
-                            Register
+                    <div className="auth-footer-link">
+                        <span>Don't have an account?</span>
+                        <Link to="/register" className="auth-accent-link">
+                            Create Account
                         </Link>
-                    </p>
+                    </div>
                 </div>
             </div>
         </div>

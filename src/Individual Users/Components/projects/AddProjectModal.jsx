@@ -1,5 +1,6 @@
 import { useState } from "react";
 import api from "../../../api";
+import { FolderPlus, X, Check, Loader2, Sparkles } from "lucide-react";
 
 export default function AddProjectModal({ onClose, onCreate }) {
   const [name, setName] = useState("");
@@ -26,10 +27,10 @@ export default function AddProjectModal({ onClose, onCreate }) {
         projectDescription: trimmedDescription,
       });
 
-      console.log("Project created:", response.data);
+      console.log("Project created successfully:", response.data);
 
       if (onCreate) {
-        onCreate(response.data);
+        await onCreate(response.data);
       }
 
       setName("");
@@ -50,54 +51,53 @@ export default function AddProjectModal({ onClose, onCreate }) {
 
   return (
     <div
-      className="ud-modal-overlay"
+      className="ud-modal-overlay animate-fade-in"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !isSubmitting) onClose();
       }}
     >
       <form
-        className="ud-modal"
+        className="ud-modal glass-panel animate-scale-in"
         role="dialog"
         aria-modal="true"
         aria-labelledby="ud-create-project-title"
         onSubmit={handleSubmit}
       >
         <div className="ud-modal-glow" aria-hidden="true" />
+        
         <div className="ud-modal-header">
           <div className="ud-modal-title-group">
-            <div className="ud-project-visual" aria-hidden="true">
-              <span />
-              <span />
-              <span />
+            <div className="ud-modal-icon-badge" aria-hidden="true">
+              <FolderPlus size={22} />
             </div>
             <div>
               <span className="ud-eyebrow">NEW APPLICATION</span>
               <h2 id="ud-create-project-title">Create Project</h2>
               <p className="modal-description">
-                Set up a new application and connect it to your AuthFlow workspace.
+                Connect a new web or mobile application to your authentication workspace.
               </p>
             </div>
           </div>
           <button
-            className="ud-close"
+            className="ud-close-btn"
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
             disabled={isSubmitting}
           >
-            ×
+            <X size={18} />
           </button>
         </div>
 
         <div className="ud-form-group">
           <div className="ud-field-label-row">
             <label htmlFor="ud-project-name">Project Name</label>
-            <span>Required</span>
+            <span className="required-tag">Required</span>
           </div>
           <input
             id="ud-project-name"
             className="ud-input"
-            placeholder="e.g. My E-Commerce App"
+            placeholder="e.g. My E-Commerce Store"
             value={name}
             onChange={(event) => setName(event.target.value)}
             maxLength={80}
@@ -109,29 +109,27 @@ export default function AddProjectModal({ onClose, onCreate }) {
         <div className="ud-form-group">
           <div className="ud-field-label-row">
             <label htmlFor="ud-project-description">Description</label>
-            <span>Optional</span>
+            <span className="optional-tag">Optional</span>
           </div>
           <textarea
             id="ud-project-description"
             className="ud-input textarea"
-            placeholder="Describe your application..."
+            placeholder="Describe what your application does..."
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             maxLength={240}
-            rows={4}
+            rows={3}
           />
           <div className="ud-character-count" aria-live="polite">
             {description.length}/240
           </div>
         </div>
 
-        <div className="ud-auth-info">
-          <span className="ud-auth-info-icon" aria-hidden="true">
-            ✓
-          </span>
+        <div className="ud-auth-info-banner">
+          <Check size={18} className="banner-check-icon" />
           <div>
-            <strong>Authentication ready</strong>
-            <p>Your project will be connected to AuthFlow authentication.</p>
+            <strong>Authentication Ready</strong>
+            <p>API Keys &amp; OAuth routes will automatically be generated for this project.</p>
           </div>
         </div>
 
@@ -151,17 +149,17 @@ export default function AddProjectModal({ onClose, onCreate }) {
             Cancel
           </button>
           <button
-            className="ud-primary-button"
+            className="ud-primary-button glow-btn"
             type="submit"
             disabled={isSubmitting}
           >
             {isSubmitting ? (
               <>
-                <span className="ud-spinner" aria-hidden="true" />
-                Creating...
+                <Loader2 size={16} className="ud-spinner-icon" />
+                <span>Creating...</span>
               </>
             ) : (
-              "Create Project"
+              <span>Create Project</span>
             )}
           </button>
         </div>
