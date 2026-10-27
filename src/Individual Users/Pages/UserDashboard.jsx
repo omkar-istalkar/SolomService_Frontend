@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Routes, Route, useLocation, useNavigate, Navigate } from "react-router-dom";
 import Sidebar from "../Components/layout/Sidebar";
 import Topbar from "../Components/layout/Topbar";
@@ -35,6 +35,24 @@ export default function UserDashboard() {
   const [search, setSearch] = useState("");
   const [projectFilter, setProjectFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+
+  useEffect(() => {
+    let isActive = true;
+    async function loadProjects() {
+      try {
+        const response = await api.get("/api/projects/getProjects");
+        if (isActive && Array.isArray(response.data)) {
+          setProjects(response.data);
+        }
+      } catch (error) {
+        console.error("Unable to load projects in UserDashboard:", error);
+      }
+    }
+    loadProjects();
+    return () => {
+      isActive = false;
+    };
+  }, []);
 
   const filteredUsers = initialUsers.filter((user) => {
     const matchesSearch = `${user.name} ${user.email}`
@@ -95,7 +113,10 @@ export default function UserDashboard() {
 
   function handleOpenProject(project, targetRoute) {
     setSelectedProject(project);
-    if (targetRoute) {
+    const projId = project?.id ?? project?.projectId ?? project?._id;
+    if (targetRoute === "api") {
+      navigate(projId ? `/user-dashboard/api/${projId}` : `/user-dashboard/api`);
+    } else if (targetRoute) {
       navigate(`/user-dashboard/${targetRoute}`);
     }
   }
@@ -111,7 +132,14 @@ export default function UserDashboard() {
     }
   }
 
-  const currentTitle = pageTitles[location.pathname] || "Developer Console";
+  let currentTitle = pageTitles[location.pathname];
+  if (!currentTitle) {
+    if (location.pathname.startsWith("/user-dashboard/api")) {
+      currentTitle = "API & Integration";
+    } else {
+      currentTitle = "Developer Console";
+    }
+  }
   const defaultProj = selectedProject || projects[0] || { id: 1, name: "Default Project", projectName: "Default Project" };
 
   return (
@@ -160,11 +188,19 @@ export default function UserDashboard() {
               path="/api"
               element={
                 <ApiIntegration
-                  projects={projects.length > 0 ? projects.map(p => ({ id: p.id, name: p.projectName || p.name })) : [{ id: 1, name: "Sample Project" }]}
-                  selectedProject={{ id: defaultProj.id, name: defaultProj.projectName || defaultProj.name || "Sample Project" }}
-                  onSelectProject={handleSelectProject}
-                  showApiKey={showApiKey}
-                  onToggleApiKey={() => setShowApiKey((visible) => !visible)}
+                  projects={projects}
+                  onProjectsLoaded={setProjects}
+                  onAddProject={() => setShowAddProject(true)}
+                />
+              }
+            />
+            <Route
+              path="/api/:projectId"
+              element={
+                <ApiIntegration
+                  projects={projects}
+                  onProjectsLoaded={setProjects}
+                  onAddProject={() => setShowAddProject(true)}
                 />
               }
             />

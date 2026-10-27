@@ -1,5 +1,5 @@
 import React from "react";
-import { NavLink, Link, useNavigate } from "react-router-dom";
+import { NavLink, Link, useNavigate, useLocation } from "react-router-dom";
 import {
   LayoutDashboard,
   FolderKanban,
@@ -37,6 +37,7 @@ const navigationGroups = [
 
 export default function Sidebar({ user }) {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleLogout = () => {
     localStorage.removeItem("user");
@@ -71,7 +72,12 @@ export default function Sidebar({ user }) {
               <NavLink
                 key={item.id}
                 to={item.path}
-                className={({ isActive }) => `ud-nav-item ${isActive ? "active" : ""}`}
+                className={({ isActive }) => {
+                  const isApiActive =
+                    item.id === "api" &&
+                    location.pathname.startsWith("/user-dashboard/api");
+                  return `ud-nav-item ${isActive || isApiActive ? "active" : ""}`;
+                }}
               >
                 <span className="ud-nav-icon" aria-hidden="true">
                   {item.icon}
