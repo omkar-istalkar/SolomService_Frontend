@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import api from "../../../api";
 import {
@@ -22,11 +22,11 @@ import {
   Terminal,
   X,
   CheckCircle2,
-  Lock,
   Layers,
-  ArrowRight,
-  ExternalLink,
-  Info,
+  Search,
+  UserRound,
+  FolderKanban,
+  ChartNoAxesCombined,
 } from "lucide-react";
 
 const getProjectId = (project) =>
@@ -45,46 +45,61 @@ const BACKEND_ENDPOINTS = [
     method: "POST",
     endpoint: "/api/users/register-user",
     description: "Register a new developer account",
+    category: "Auth",
   },
   {
     method: "POST",
     endpoint: "/api/users/login-user",
     description: "Authenticate credentials & receive JWT token",
+    category: "Auth",
   },
   {
     method: "GET",
     endpoint: "/api/projects/getProjects",
     description: "Retrieve all projects for authenticated user",
+    category: "Projects",
   },
   {
     method: "POST",
     endpoint: "/api/projects/createProject",
     description: "Create a new connected project",
+    category: "Projects",
   },
   {
     method: "GET",
     endpoint: "/api/projects/{projectId}/api-keys",
     description: "List all API credentials for a project",
+    category: "Projects",
   },
   {
     method: "POST",
     endpoint: "/api/projects/{projectId}/api-keys",
     description: "Generate a new API credential (TEST or LIVE)",
+    category: "Projects",
   },
   {
     method: "DELETE",
     endpoint: "/api/projects/{projectId}/api-keys/{keyId}",
     description: "Revoke an API credential permanently",
+    category: "Projects",
   },
   {
     method: "GET",
-    endpoint: "/api/ud/statics",
-    description: "Retrieve user dashboard KPI metrics",
+    endpoint: "/api/analytics/overview",
+    description: "Retrieve API overview metrics for the authenticated user",
+    category: "Analytics",
   },
 ];
 
-function ApiEndpoint({ method, endpoint, description }) {
+const endpointCategoryIcons = {
+  Auth: UserRound,
+  Projects: FolderKanban,
+  Analytics: ChartNoAxesCombined,
+};
+
+function ApiEndpoint({ method, endpoint, description, category }) {
   const [copied, setCopied] = useState(false);
+  const CategoryIcon = endpointCategoryIcons[category] || KeyRound;
 
   const handleCopy = async () => {
     const success = await copyToClipboard(endpoint, "Endpoint path");
@@ -95,21 +110,28 @@ function ApiEndpoint({ method, endpoint, description }) {
   };
 
   return (
-    <div className="ud-endpoint-card">
-      <span className={`method-badge ${method.toLowerCase()}`}>{method}</span>
-      <code className="endpoint-code">{endpoint}</code>
-      <span className="endpoint-desc">{description}</span>
-      <button
-        type="button"
-        className={`copy-btn-mini ${copied ? "copied" : ""}`}
-        onClick={handleCopy}
-        title={`Copy ${endpoint}`}
-        aria-label={`Copy endpoint ${endpoint}`}
-      >
-        {copied ? <Check size={13} className="copied-text" /> : <Copy size={13} />}
-        <span>{copied ? "Copied" : "Copy"}</span>
-      </button>
-    </div>
+    <article className={`ud-endpoint-card endpoint-${category.toLowerCase()}`}>
+      <div className="ud-endpoint-card-heading">
+        <span className={`method-badge ${method.toLowerCase()}`}>{method}</span>
+        <code className="endpoint-code">{endpoint}</code>
+        <button
+          type="button"
+          className={`copy-btn-mini ${copied ? "copied" : ""}`}
+          onClick={handleCopy}
+          title={`Copy ${endpoint}`}
+          aria-label={`Copy endpoint ${endpoint}`}
+        >
+          {copied ? <Check size={13} className="copied-text" /> : <Copy size={13} />}
+          <span>{copied ? "Copied" : "Copy"}</span>
+        </button>
+      </div>
+      <div className="ud-endpoint-card-description">
+        <span className="endpoint-category-icon" aria-hidden="true">
+          <CategoryIcon size={17} />
+        </span>
+        <span className="endpoint-desc">{description}</span>
+      </div>
+    </article>
   );
 }
 
@@ -126,6 +148,7 @@ export default function ApiIntegration({
   // Project state
   const [loadingProjects, setLoadingProjects] = useState(projects.length === 0);
   const [projectError, setProjectError] = useState("");
+  const [isLoadingSelectedProject, setIsLoadingSelectedProject] = useState(false);
   const [standaloneProject, setStandaloneProject] = useState(null);
 
   // Credentials state
@@ -148,6 +171,8 @@ export default function ApiIntegration({
 
   // Copy tracking for visual feedback
   const [copiedMap, setCopiedMap] = useState({});
+  const [endpointSearch, setEndpointSearch] = useState("");
+  const [endpointCategory, setEndpointCategory] = useState("All");
 
   const trackCopy = (id) => {
     setCopiedMap((prev) => ({ ...prev, [id]: true }));
@@ -203,6 +228,7 @@ export default function ApiIntegration({
       if (standaloneProject && String(getProjectId(standaloneProject)) === String(urlProjectId)) {
         return standaloneProject;
       }
+      return null;
     }
     return projects[0] || null;
   }, [urlProjectId, projects, standaloneProject]);
@@ -212,7 +238,10 @@ export default function ApiIntegration({
     let isActive = true;
 
     async function fetchSingleProject() {
-      if (!urlProjectId || loadingProjects) return;
+      if (!urlProjectId || loadingProjects) {
+        setIsLoadingSelectedProject(false);
+        return;
+      }
 
       const found = projects.find(
         (p) => String(getProjectId(p)) === String(urlProjectId)
@@ -220,11 +249,13 @@ export default function ApiIntegration({
 
       if (found) {
         setProjectError("");
+        setIsLoadingSelectedProject(false);
         return;
       }
 
       // If projects list has loaded but URL project is not in it
       if (projects.length > 0) {
+        setIsLoadingSelectedProject(true);
         try {
           const res = await api.get("/api/projects/getProject", {
             params: { ProjectId: urlProjectId },
@@ -250,9 +281,14 @@ export default function ApiIntegration({
               setProjectError("Project not found or inaccessible.");
             }
           }
+        } finally {
+          if (isActive) {
+            setIsLoadingSelectedProject(false);
+          }
         }
       } else if (!loadingProjects) {
         setProjectError(`Project #${urlProjectId} not found.`);
+        setIsLoadingSelectedProject(false);
       }
     }
 
@@ -428,13 +464,26 @@ export default function ApiIntegration({
   const projectName = currentProject?.projectName || currentProject?.name || "Selected Project";
   const projectStatus = normalizeProjectStatus(currentProject?.status);
   const isProjectActive = projectStatus === "Active";
+  const filteredEndpoints = useMemo(() => {
+    const searchTerm = endpointSearch.trim().toLowerCase();
+    return BACKEND_ENDPOINTS.filter((item) => {
+      const matchesCategory =
+        endpointCategory === "All" || item.category === endpointCategory;
+      const matchesSearch =
+        !searchTerm ||
+        `${item.method} ${item.endpoint} ${item.description} ${item.category}`
+          .toLowerCase()
+          .includes(searchTerm);
+      return matchesCategory && matchesSearch;
+    });
+  }, [endpointSearch, endpointCategory]);
 
   return (
     <div className="ud-content animate-fade-in">
       <AnimatedBackground variant="network" />
 
       {/* Page Header */}
-      <div className="ud-page-actions">
+      <div className="ud-page-actions ud-api-page-header">
         <div>
           <h2>API &amp; Integration</h2>
           <p>Generate credentials and integrate Solom Auth into your frontend/backend.</p>
@@ -464,7 +513,7 @@ export default function ApiIntegration({
       </div>
 
       {/* Project loading / error handling */}
-      {loadingProjects ? (
+      {loadingProjects || isLoadingSelectedProject ? (
         <div className="ud-panel ud-loading-state glass-panel" role="status">
           <Loader2 size={24} className="ud-spinner-icon" />
           <span>Loading workspace projects...</span>
@@ -528,18 +577,16 @@ export default function ApiIntegration({
                   <span className={`ud-status ${isProjectActive ? "active" : "inactive"}`}>
                     ● {projectStatus}
                   </span>
-                  {apiKeys.length > 0 && (
-                    <button
-                      id="btn-generate-key-header"
-                      className="ud-primary-button glow-btn"
-                      type="button"
-                      style={{ padding: "6px 14px", fontSize: "0.78rem" }}
-                      onClick={() => setShowGenerateModal(true)}
-                    >
-                      <Plus size={14} />
-                      <span>New Key</span>
-                    </button>
-                  )}
+                  <button
+                    id="btn-generate-key-header"
+                    className="ud-primary-button glow-btn"
+                    type="button"
+                    style={{ padding: "6px 14px", fontSize: "0.78rem" }}
+                    onClick={() => setShowGenerateModal(true)}
+                  >
+                    <Plus size={14} />
+                    <span>New Key</span>
+                  </button>
                 </div>
               </div>
 
@@ -734,15 +781,48 @@ export default function ApiIntegration({
                   <p>Verified backend endpoints implemented on Spring Boot.</p>
                 </div>
               </div>
+              <label className="ud-endpoint-search">
+                <Search size={16} aria-hidden="true" />
+                <input
+                  type="search"
+                  value={endpointSearch}
+                  onChange={(event) => setEndpointSearch(event.target.value)}
+                  placeholder="Search endpoints..."
+                  aria-label="Search endpoints"
+                />
+              </label>
+              <div
+                className="ud-endpoint-filters"
+                role="group"
+                aria-label="Filter endpoints by category"
+              >
+                {["All", "Auth", "Projects", "Analytics"].map((category) => (
+                  <button
+                    key={category}
+                    type="button"
+                    className={`ud-endpoint-filter ${endpointCategory === category ? "active" : ""}`}
+                    aria-pressed={endpointCategory === category}
+                    onClick={() => setEndpointCategory(category)}
+                  >
+                    {category}
+                  </button>
+                ))}
+              </div>
               <div className="endpoints-list">
-                {BACKEND_ENDPOINTS.map((item) => (
+                {filteredEndpoints.map((item) => (
                   <ApiEndpoint
                     key={`${item.method}-${item.endpoint}`}
                     method={item.method}
                     endpoint={item.endpoint}
                     description={item.description}
+                    category={item.category}
                   />
                 ))}
+                {filteredEndpoints.length === 0 && (
+                  <p className="ud-endpoint-empty" role="status">
+                    No endpoints match your search.
+                  </p>
+                )}
               </div>
             </section>
           </div>

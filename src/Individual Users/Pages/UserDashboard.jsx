@@ -5,6 +5,7 @@ import Topbar from "../Components/layout/Topbar";
 import DashboardHome from "../Components/dashboard/DashboardHome";
 import ProjectsPage from "../Components/projects/ProjectsPage";
 import AddProjectModal from "../Components/projects/AddProjectModal";
+import ApiOverview from "../Components/integrations/ApiOverview";
 import ApiIntegration from "../Components/integrations/ApiIntegration";
 import AuthPages from "../Components/integrations/AuthPages";
 import UsersPage from "../Components/users/UsersPage";
@@ -18,7 +19,7 @@ const pageTitles = {
   "/user-dashboard/": "Dashboard",
   "/user-dashboard/dashboard": "Dashboard",
   "/user-dashboard/projects": "My Projects",
-  "/user-dashboard/api": "API & Integration",
+  "/user-dashboard/api": "API Overview",
   "/user-dashboard/auth-page": "Authentication Pages",
   "/user-dashboard/users": "Users",
   "/user-dashboard/export": "Export Data",
@@ -187,11 +188,7 @@ export default function UserDashboard() {
             <Route
               path="/api"
               element={
-                <ApiIntegration
-                  projects={projects}
-                  onProjectsLoaded={setProjects}
-                  onAddProject={() => setShowAddProject(true)}
-                />
+                <ApiOverview onAddProject={() => setShowAddProject(true)} />
               }
             />
             <Route
