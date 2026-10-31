@@ -33,3 +33,5 @@ coverage/
 *.sw?
 
 .vercel
+
+.vercel
