@@ -1,10 +1,14 @@
 import axios from "axios";
 
-const envMode = import.meta.env.VITE_DEV || "local";
-const APP_URL =
-    envMode === "local"
-        ? import.meta.env.VITE_BACKEND_LOCAL_URL
-        : import.meta.env.VITE_BACKEND_ONLINE_URL;
+const APP_URL = import.meta.env.DEV
+    ? import.meta.env.VITE_BACKEND_LOCAL_URL
+    : import.meta.env.VITE_BACKEND_ONLINE_URL;
+
+if (!APP_URL) {
+    throw new Error(
+        `Backend API URL is not configured for ${import.meta.env.MODE} builds.`
+    );
+}
 
 const PUBLIC_ENDPOINTS = [
     "/",
@@ -30,10 +34,7 @@ const getStoredUser = () => {
 };
 
 const api = axios.create({
-    baseURL: APP_URL,
-    headers: {
-        "ngrok-skip-browser-warning": "true"
-    }
+    baseURL: APP_URL
 });
 
 api.interceptors.request.use((config) => {

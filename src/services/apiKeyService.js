@@ -58,24 +58,10 @@ export async function revokeApiKey(projectId, keyId) {
 }
 
 /**
- * Retrieve the configured backend base URL from environment or Axios client.
+ * Retrieve the configured backend base URL from the shared Axios client.
  *
  * @returns {string} Base URL string
  */
 export function getBackendBaseUrl() {
-  const envMode = import.meta.env.VITE_DEV || "local";
-  const url =
-    envMode === "local"
-      ? import.meta.env.VITE_BACKEND_LOCAL_URL
-      : import.meta.env.VITE_BACKEND_ONLINE_URL;
-
-  if (url) {
-    return url.replace(/\/+$/, "");
-  }
-
-  if (api.defaults?.baseURL) {
-    return api.defaults.baseURL.replace(/\/+$/, "");
-  }
-
-  return "http://localhost:8000";
+  return api.defaults.baseURL.replace(/\/+$/, "");
 }
